@@ -22,7 +22,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   return (
     <>
       {/* `dark` gives the shadcn inputs inside their dark-theme colors on the black band. */}
-      <section className="dark bg-black text-foreground">
+      <section className="dark border-b border-white/10 bg-black text-foreground">
         <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 pt-10 pb-8 sm:pt-16 sm:pb-10">
           <div className="flex flex-col gap-4">
             <h1 className="text-5xl leading-[0.9] font-extrabold tracking-tight font-stretch-expanded sm:text-7xl lg:text-8xl">

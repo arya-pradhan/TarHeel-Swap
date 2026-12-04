@@ -1,7 +1,7 @@
 // The black band under the nav that opens the listing form pages.
 export function PageBanner({ title, description }: { title: string; description: string }) {
   return (
-    <section className="bg-black text-white">
+    <section className="border-b border-white/10 bg-black text-white">
       <div className="mx-auto max-w-6xl px-4 pt-10 pb-8 sm:pt-14">
         <h1 className="text-4xl leading-none font-extrabold tracking-tight font-stretch-expanded motion-safe:animate-rise sm:text-6xl">
           {title}

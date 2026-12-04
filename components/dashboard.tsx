@@ -29,7 +29,7 @@ import { formatPrice, statusLabels } from "@/lib/format";
 import type { ListingStatus, MyListing, MyStats } from "@/lib/types";
 import { listingStatuses } from "@/lib/validation";
 
-const chartConfig = { count: { label: "Listings", color: "var(--chart-2)" } } satisfies ChartConfig;
+const chartConfig = { count: { label: "Listings", color: "var(--color-carolina)" } } satisfies ChartConfig;
 
 function errorMessage(err: unknown) {
   return err instanceof Error ? err.message : "Something went wrong";
