@@ -24,7 +24,6 @@ Copy `.env.example` to `.env.local` and fill it in. The **Connect** button in th
 | `NEXT_PUBLIC_SUPABASE_URL` | Project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon / public key |
 | `DATABASE_URL` | **Transaction pooler** connection string (port 6543), with your password filled in |
-| `OPENAI_API_KEY` | Optional, enables "Write my description" |
 
 Add the same variables in Vercel (Project → Settings → Environment Variables).
 
@@ -58,6 +57,13 @@ Open http://localhost:3000.
 | `npm run db:generate` | Generate a migration after editing `db/schema.ts` |
 | `npm run db:migrate` | Apply migrations in `drizzle/` |
 | `npm run db:seed` | Insert the categories |
+| `npm run db:seed-demo -- alice bob` | Add ~20 demo listings (no photos) for two existing usernames; safe to run again |
+
+Both users must have logged in once, so their profiles exist.
+
+## Theme
+
+Dark mode follows the system setting, and the sun/moon button in the nav toggles it. To restyle the app, generate a theme at [tweakcn.com](https://tweakcn.com) and paste its `:root` and `.dark` blocks between the `TWEAKCN THEME START` and `END` markers in `app/globals.css`.
 
 ## Deploying
 

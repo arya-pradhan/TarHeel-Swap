@@ -2,14 +2,14 @@ import { type NextRequest } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { categories, listings } from "@/db/schema";
-import { jsonError, parseJsonBody } from "@/lib/api";
+import { jsonError, parseJsonBody, zodErrorMessage } from "@/lib/api";
 import { getCurrentUser } from "@/lib/auth";
 import { getListingDetail, searchListings } from "@/lib/listings";
 import { listingInputSchema, parseListingsQuery } from "@/lib/validation";
 
 export async function GET(request: NextRequest) {
   const query = parseListingsQuery(Object.fromEntries(request.nextUrl.searchParams));
-  if (!query.success) return jsonError(query.error.issues[0]?.message ?? "Invalid query", 400);
+  if (!query.success) return jsonError(zodErrorMessage(query.error), 400);
   return Response.json(await searchListings(query.data));
 }
 

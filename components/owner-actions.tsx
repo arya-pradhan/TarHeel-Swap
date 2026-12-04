@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { toast } from "sonner";
+
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,15 +24,13 @@ import type { ListingStatus } from "@/lib/types";
 export function OwnerActions({ listingId, status }: { listingId: string; status: ListingStatus }) {
   const router = useRouter();
   const [isBusy, setIsBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   async function run(action: () => Promise<void>) {
     setIsBusy(true);
-    setError(null);
     try {
       await action();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong");
+      toast.error(err instanceof Error ? err.message : "Something went wrong");
     } finally {
       setIsBusy(false);
     }
@@ -50,8 +50,7 @@ export function OwnerActions({ listingId, status }: { listingId: string; status:
     });
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap gap-2">
         <Link href={`/listings/${listingId}/edit`} className={buttonVariants({ variant: "outline" })}>
           Edit
         </Link>
@@ -77,8 +76,6 @@ export function OwnerActions({ listingId, status }: { listingId: string; status:
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
-      </div>
-      {error && <p className="text-sm text-destructive">{error}</p>}
     </div>
   );
 }

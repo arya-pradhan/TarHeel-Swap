@@ -3,10 +3,11 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 
 import { ListingGallery } from "@/components/listing-gallery";
+import { MessageSellerButton } from "@/components/message-seller-button";
 import { OwnerActions } from "@/components/owner-actions";
+import { SaveButton } from "@/components/save-button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/auth";
 import { conditionLabels, formatPrice, statusLabels } from "@/lib/format";
 import { getListingDetail } from "@/lib/listings";
@@ -35,20 +36,22 @@ export default async function ListingPage({ params }: PageProps<"/listings/[id]"
           <h1 className="text-2xl font-semibold break-words">{listing.title}</h1>
           <p className="text-2xl font-bold">{formatPrice(listing.priceCents)}</p>
           <p className="text-sm text-muted-foreground">
-            Listed {new Date(listing.createdAt).toLocaleDateString("en-US", { dateStyle: "medium" })} ·{" "}
-            {listing.saveCount} {listing.saveCount === 1 ? "save" : "saves"}
+            Listed {new Date(listing.createdAt).toLocaleDateString("en-US", { dateStyle: "medium" })}
+            {isOwner && ` · ${listing.saveCount} ${listing.saveCount === 1 ? "save" : "saves"}`}
           </p>
         </div>
 
         {isOwner ? (
           <OwnerActions listingId={listing.id} status={listing.status} />
         ) : (
-          // Wired up in phase 3.
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" disabled>
-              Save
-            </Button>
-            <Button disabled>Message seller</Button>
+          <div className="flex flex-wrap items-start gap-2">
+            <MessageSellerButton listingId={listing.id} isLoggedIn={!!user} />
+            <SaveButton
+              listingId={listing.id}
+              initialSaved={listing.savedByMe}
+              initialSaveCount={listing.saveCount}
+              isLoggedIn={!!user}
+            />
           </div>
         )}
 

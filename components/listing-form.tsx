@@ -17,9 +17,8 @@ import { fetchJson } from "@/lib/fetch-json";
 import { conditionLabels } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
 import type { Category, ListingDetail } from "@/lib/types";
+import { fileExtension, MAX_PHOTO_BYTES } from "@/lib/uploads";
 import { listingConditions, listingInputSchema, MAX_IMAGES_PER_LISTING } from "@/lib/validation";
-
-const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 
 type AttachedImage = { id: string; url: string; storagePath: string; position: number };
 
@@ -44,11 +43,6 @@ type ListingFormProps = {
   };
 };
 
-function fileExtension(file: File) {
-  const fromName = file.name.includes(".") ? file.name.split(".").pop() : undefined;
-  return (fromName ?? file.type.split("/")[1] ?? "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
-}
-
 export function ListingForm({ userId, categories, listing }: ListingFormProps) {
   const router = useRouter();
   const [title, setTitle] = useState(listing?.title ?? "");
@@ -67,6 +61,10 @@ export function ListingForm({ userId, categories, listing }: ListingFormProps) {
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+
+  function clearFieldError(field: keyof FieldErrors) {
+    setFieldErrors((current) => ({ ...current, [field]: undefined }));
+  }
 
   function addFiles(event: React.ChangeEvent<HTMLInputElement>) {
     const errors: string[] = [];
@@ -199,7 +197,10 @@ export function ListingForm({ userId, categories, listing }: ListingFormProps) {
             id="title"
             maxLength={100}
             value={title}
-            onChange={(event) => setTitle(event.target.value)}
+            onChange={(event) => {
+              setTitle(event.target.value);
+              clearFieldError("title");
+            }}
             aria-invalid={!!fieldErrors.title}
           />
           <FieldError>{fieldErrors.title?.[0]}</FieldError>
@@ -212,7 +213,10 @@ export function ListingForm({ userId, categories, listing }: ListingFormProps) {
               id="category"
               className="w-full"
               value={categoryId}
-              onChange={(event) => setCategoryId(event.target.value)}
+              onChange={(event) => {
+                setCategoryId(event.target.value);
+                clearFieldError("categoryId");
+              }}
               aria-invalid={!!fieldErrors.categoryId}
             >
               <NativeSelectOption value="">Choose…</NativeSelectOption>
@@ -231,7 +235,10 @@ export function ListingForm({ userId, categories, listing }: ListingFormProps) {
               id="condition"
               className="w-full"
               value={condition}
-              onChange={(event) => setCondition(event.target.value)}
+              onChange={(event) => {
+                setCondition(event.target.value);
+                clearFieldError("condition");
+              }}
               aria-invalid={!!fieldErrors.condition}
             >
               <NativeSelectOption value="">Choose…</NativeSelectOption>
@@ -253,7 +260,10 @@ export function ListingForm({ userId, categories, listing }: ListingFormProps) {
               step="0.01"
               inputMode="decimal"
               value={priceDollars}
-              onChange={(event) => setPriceDollars(event.target.value)}
+              onChange={(event) => {
+                setPriceDollars(event.target.value);
+                clearFieldError("priceCents");
+              }}
               aria-invalid={!!fieldErrors.priceCents}
             />
             <FieldError>{fieldErrors.priceCents?.[0]}</FieldError>
@@ -266,7 +276,10 @@ export function ListingForm({ userId, categories, listing }: ListingFormProps) {
             id="description"
             rows={6}
             value={description}
-            onChange={(event) => setDescription(event.target.value)}
+            onChange={(event) => {
+              setDescription(event.target.value);
+              clearFieldError("description");
+            }}
             aria-invalid={!!fieldErrors.description}
           />
           <FieldError>{fieldErrors.description?.[0]}</FieldError>

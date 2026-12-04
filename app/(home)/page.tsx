@@ -17,9 +17,10 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   const queryString = params.toString();
 
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6">
-      <ListingFilters key={queryString} categories={categories} filters={filters} />
-      <ListingFeed key={queryString} firstPage={firstPage} queryString={queryString} />
+    // Keyed by the query so the filter inputs and loaded pages reset when the search changes.
+    <div key={queryString} className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6">
+      <ListingFilters categories={categories} filters={filters} />
+      <ListingFeed firstPage={firstPage} queryString={queryString} />
     </div>
   );
 }

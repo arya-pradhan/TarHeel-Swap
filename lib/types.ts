@@ -31,3 +31,20 @@ export type Message = {
   body: string;
   createdAt: string;
 };
+
+export type ConversationSummary = {
+  id: string;
+  listing: { id: string; title: string; coverImageUrl: string | null };
+  otherUser: { username: string; displayName: string; avatarUrl: string | null };
+  lastMessage: Message | null;
+};
+
+export type MyListing = ListingSummary & { saveCount: number };
+
+export type MyProfile = { id: string; username: string; displayName: string; avatarUrl: string | null; bio: string | null };
+
+export type MyStats = {
+  byStatus: { status: ListingStatus; count: number }[];
+  totalSaves: number;
+  totalConversations: number;
+};

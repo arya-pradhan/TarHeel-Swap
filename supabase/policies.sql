@@ -1,5 +1,5 @@
 -- Run in the Supabase SQL editor after `npm run db:migrate` and after creating both buckets.
--- Safe to re-run, except the publication line, which errors harmlessly if messages is already added.
+-- Safe to re-run.
 
 -- RLS on every table. Drizzle connects as the postgres role, which bypasses RLS,
 -- so the API is unaffected; this only blocks direct access with the public anon key.
@@ -28,10 +28,27 @@ create policy "Participants can read their messages"
     )
   );
 
-alter publication supabase_realtime add table public.messages;
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'messages'
+  ) then
+    alter publication supabase_realtime add table public.messages;
+  end if;
+end $$;
 
 -- Storage: logged-in users can upload and delete only inside their own {auth.uid()}/ folder.
--- Both buckets are public, so reads need no policy.
+-- Both buckets are public, so anyone can view files by URL. The SELECT policy is still needed
+-- because storage.remove() looks the files up first and silently deletes nothing without it.
+drop policy if exists "Users read their own folder" on storage.objects;
+create policy "Users read their own folder"
+  on storage.objects for select to authenticated
+  using (
+    bucket_id in ('listing-images', 'avatars')
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
+
 drop policy if exists "Users upload to their own folder" on storage.objects;
 create policy "Users upload to their own folder"
   on storage.objects for insert to authenticated

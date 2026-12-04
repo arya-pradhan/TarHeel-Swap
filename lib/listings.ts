@@ -2,7 +2,7 @@ import "server-only";
 import { and, asc, desc, eq, gte, ilike, lte, or, sql, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { categories, listingImages, listings, profiles, savedListings } from "@/db/schema";
-import type { ListingDetail, ListingSummary } from "@/lib/types";
+import type { ListingDetail, ListingSummary, MyListing } from "@/lib/types";
 import type { ListingsQuery } from "@/lib/validation";
 
 const PAGE_SIZE = 20;
@@ -172,4 +172,29 @@ export async function getPublicProfile(username: string) {
   ]);
   if (!profile) return null;
   return { profile, listings: rows.map(toListingSummary) };
+}
+
+export async function getSavedListings(userId: string) {
+  const rows = await db
+    .select(listingSummaryColumns)
+    .from(savedListings)
+    .innerJoin(listings, eq(savedListings.listingId, listings.id))
+    .innerJoin(categories, eq(listings.categoryId, categories.id))
+    .where(eq(savedListings.userId, userId))
+    .orderBy(desc(savedListings.createdAt));
+  return rows.map(toListingSummary);
+}
+
+// All of the user's listings, any status, with how many people saved each.
+export async function getMyListings(userId: string): Promise<MyListing[]> {
+  const rows = await db
+    .select({
+      ...listingSummaryColumns,
+      saveCount: sql<number>`(select count(*) from ${savedListings} where ${savedListings.listingId} = ${listings.id})::int`,
+    })
+    .from(listings)
+    .innerJoin(categories, eq(listings.categoryId, categories.id))
+    .where(eq(listings.sellerId, userId))
+    .orderBy(desc(listings.createdAt));
+  return rows.map((row) => ({ ...toListingSummary(row), saveCount: row.saveCount }));
 }

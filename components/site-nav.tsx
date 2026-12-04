@@ -3,6 +3,7 @@ import { SearchIcon } from "lucide-react";
 
 import { getCurrentUser } from "@/lib/auth";
 import { LogoutMenuItem } from "@/components/logout-menu-item";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -32,6 +33,7 @@ export async function SiteNav() {
         <Link href="/" className={buttonVariants({ variant: "ghost", size: "icon" })} aria-label="Search">
           <SearchIcon />
         </Link>
+        <ThemeToggle />
 
         {user ? (
           <>

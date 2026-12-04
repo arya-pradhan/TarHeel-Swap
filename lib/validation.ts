@@ -35,6 +35,16 @@ export const listingImageInputSchema = z.object({
     .max(MAX_IMAGES_PER_LISTING - 1),
 });
 
+export const conversationInputSchema = z.object({ listingId: z.uuid() });
+
+export const messageInputSchema = z.object({
+  body: z
+    .string()
+    .trim()
+    .min(1, "Message can't be empty")
+    .max(1000, "Message must be 1,000 characters or less"),
+});
+
 // Cursor = base64url("<created_at with microseconds>|<id>"). Microseconds matter: rows inserted
 // in the same millisecond would otherwise be skipped between pages.
 const cursorSchema = z
@@ -68,3 +78,18 @@ export function parseListingsQuery(params: Record<string, string | string[] | un
   );
   return listingsQuerySchema.safeParse(Object.fromEntries(nonEmpty));
 }
+
+// Empty bio clears it. avatarUrl must point into the user's own avatars folder; the route checks that.
+export const profileUpdateSchema = z
+  .object({
+    displayName: z.string().trim().min(1, "Display name is required").max(50, "Display name must be 50 characters or less"),
+    bio: z
+      .string()
+      .trim()
+      .max(500, "Bio must be 500 characters or less")
+      .transform((bio) => bio || null)
+      .nullable(),
+    avatarUrl: z.url().max(500).nullable(),
+  })
+  .partial()
+  .refine((update) => Object.values(update).some((value) => value !== undefined), "Nothing to update");
