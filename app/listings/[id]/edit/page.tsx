@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 
 import { ListingForm } from "@/components/listing-form";
+import { PageBanner } from "@/components/page-banner";
 import { db } from "@/db";
 import { listingImages, listings } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
@@ -23,9 +24,10 @@ export default async function EditListingPage({ params }: PageProps<"/listings/[
   if (!listing || listing.sellerId !== user.id) notFound();
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-6">
-      <h1 className="mb-6 text-2xl font-semibold">Edit listing</h1>
-      <ListingForm
+    <>
+      <PageBanner title="Edit listing" description="Changes show up on the listing as soon as you save." />
+      <div className="mx-auto max-w-6xl px-4 py-10">
+        <ListingForm
         userId={user.id}
         categories={categories}
         listing={{
@@ -43,6 +45,7 @@ export default async function EditListingPage({ params }: PageProps<"/listings/[
           })),
         }}
       />
-    </div>
+      </div>
+    </>
   );
 }

@@ -4,19 +4,20 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { StarIcon, XIcon } from "lucide-react";
+import { ImagePlusIcon, StarIcon, XIcon } from "lucide-react";
 import { z } from "zod";
 
+import { ListingCardContent } from "@/components/listing-card";
+import { PriceInput } from "@/components/price-input";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { fetchJson } from "@/lib/fetch-json";
-import { conditionLabels } from "@/lib/format";
+import { conditionLabels, formatPrice } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
-import type { Category, ListingDetail } from "@/lib/types";
+import type { Category, ListingCondition, ListingDetail } from "@/lib/types";
 import { fileExtension, MAX_PHOTO_BYTES } from "@/lib/uploads";
 import { listingConditions, listingInputSchema, MAX_IMAGES_PER_LISTING } from "@/lib/validation";
 
@@ -61,6 +62,7 @@ export function ListingForm({ userId, categories, listing }: ListingFormProps) {
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
 
   function clearFieldError(field: keyof FieldErrors) {
     setFieldErrors((current) => ({ ...current, [field]: undefined }));
@@ -188,153 +190,195 @@ export function ListingForm({ userId, categories, listing }: ListingFormProps) {
     }
   }
 
+  const cover = photos[0];
+  const selectedCategory = categories.find((category) => String(category.id) === categoryId);
+
   return (
-    <form onSubmit={handleSubmit} noValidate>
-      <FieldGroup>
-        <Field data-invalid={!!fieldErrors.title}>
-          <FieldLabel htmlFor="title">Title</FieldLabel>
-          <Input
-            id="title"
-            maxLength={100}
-            value={title}
-            onChange={(event) => {
-              setTitle(event.target.value);
-              clearFieldError("title");
-            }}
-            aria-invalid={!!fieldErrors.title}
-          />
-          <FieldError>{fieldErrors.title?.[0]}</FieldError>
-        </Field>
-
-        <div className="grid gap-6 sm:grid-cols-3">
-          <Field data-invalid={!!fieldErrors.categoryId}>
-            <FieldLabel htmlFor="category">Category</FieldLabel>
-            <NativeSelect
-              id="category"
-              className="w-full"
-              value={categoryId}
-              onChange={(event) => {
-                setCategoryId(event.target.value);
-                clearFieldError("categoryId");
-              }}
-              aria-invalid={!!fieldErrors.categoryId}
-            >
-              <NativeSelectOption value="">Choose…</NativeSelectOption>
-              {categories.map((category) => (
-                <NativeSelectOption key={category.id} value={category.id}>
-                  {category.name}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-            <FieldError>{fieldErrors.categoryId?.[0]}</FieldError>
-          </Field>
-
-          <Field data-invalid={!!fieldErrors.condition}>
-            <FieldLabel htmlFor="condition">Condition</FieldLabel>
-            <NativeSelect
-              id="condition"
-              className="w-full"
-              value={condition}
-              onChange={(event) => {
-                setCondition(event.target.value);
-                clearFieldError("condition");
-              }}
-              aria-invalid={!!fieldErrors.condition}
-            >
-              <NativeSelectOption value="">Choose…</NativeSelectOption>
-              {listingConditions.map((option) => (
-                <NativeSelectOption key={option} value={option}>
-                  {conditionLabels[option]}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-            <FieldError>{fieldErrors.condition?.[0]}</FieldError>
-          </Field>
-
-          <Field data-invalid={!!fieldErrors.priceCents}>
-            <FieldLabel htmlFor="price">Price ($)</FieldLabel>
-            <Input
-              id="price"
-              type="number"
-              min={0}
-              step="0.01"
-              inputMode="decimal"
-              value={priceDollars}
-              onChange={(event) => {
-                setPriceDollars(event.target.value);
-                clearFieldError("priceCents");
-              }}
-              aria-invalid={!!fieldErrors.priceCents}
-            />
-            <FieldError>{fieldErrors.priceCents?.[0]}</FieldError>
-          </Field>
-        </div>
-
-        <Field data-invalid={!!fieldErrors.description}>
-          <FieldLabel htmlFor="description">Description</FieldLabel>
-          <Textarea
-            id="description"
-            rows={6}
-            value={description}
-            onChange={(event) => {
-              setDescription(event.target.value);
-              clearFieldError("description");
-            }}
-            aria-invalid={!!fieldErrors.description}
-          />
-          <FieldError>{fieldErrors.description?.[0]}</FieldError>
-        </Field>
-
-        <Field data-invalid={!!photoError}>
-          <FieldLabel htmlFor="photos">Photos</FieldLabel>
-          <FieldDescription>
-            Up to {MAX_IMAGES_PER_LISTING} images, 5 MB each. The first photo is the cover.
-          </FieldDescription>
-          {photos.length > 0 && (
-            <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
-              {photos.map((photo, index) => (
-                <div key={photo.key} className="relative aspect-square overflow-hidden rounded-lg bg-muted">
-                  <Image
-                    src={photo.kind === "attached" ? photo.image.url : photo.previewUrl}
-                    alt={`Photo ${index + 1}`}
-                    fill
-                    unoptimized
-                    className="object-cover"
-                  />
-                  {index === 0 ? (
-                    <Badge className="absolute bottom-1 left-1">Cover</Badge>
-                  ) : (
+    <form onSubmit={handleSubmit} noValidate className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-14">
+      <div className="flex flex-col gap-10">
+        <FormSection title="Photos" description="Up to 5 images, 5 MB each. The first one is the cover.">
+          <Field data-invalid={!!photoError}>
+            {photos.length > 0 && (
+              <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
+                {photos.map((photo, index) => (
+                  <div
+                    key={photo.key}
+                    className="relative aspect-square overflow-hidden rounded-xl bg-muted motion-safe:animate-pop"
+                  >
+                    <Image
+                      src={photo.kind === "attached" ? photo.image.url : photo.previewUrl}
+                      alt={`Photo ${index + 1}`}
+                      fill
+                      unoptimized
+                      className="object-cover"
+                    />
+                    {index === 0 ? (
+                      <Badge className="absolute bottom-1.5 left-1.5 bg-carolina text-black">Cover</Badge>
+                    ) : (
+                      <Button
+                        type="button"
+                        size="icon-xs"
+                        variant="secondary"
+                        className="absolute bottom-1.5 left-1.5"
+                        onClick={() => makeCover(photo.key)}
+                        aria-label={`Make photo ${index + 1} the cover`}
+                        title="Make cover"
+                      >
+                        <StarIcon />
+                      </Button>
+                    )}
                     <Button
                       type="button"
                       size="icon-xs"
                       variant="secondary"
-                      className="absolute bottom-1 left-1"
-                      onClick={() => makeCover(photo.key)}
-                      aria-label={`Make photo ${index + 1} the cover`}
-                      title="Make cover"
+                      className="absolute top-1.5 right-1.5"
+                      onClick={() => removePhoto(photo.key)}
+                      aria-label={`Remove photo ${index + 1}`}
                     >
-                      <StarIcon />
+                      <XIcon />
                     </Button>
-                  )}
-                  <Button
-                    type="button"
-                    size="icon-xs"
-                    variant="secondary"
-                    className="absolute top-1 right-1"
-                    onClick={() => removePhoto(photo.key)}
-                    aria-label={`Remove photo ${index + 1}`}
-                  >
-                    <XIcon />
-                  </Button>
-                </div>
-              ))}
-            </div>
-          )}
-          {photos.length < MAX_IMAGES_PER_LISTING && (
-            <Input id="photos" type="file" accept="image/*" multiple onChange={addFiles} />
-          )}
-          <FieldError>{photoError}</FieldError>
-        </Field>
+                  </div>
+                ))}
+              </div>
+            )}
+            {photos.length < MAX_IMAGES_PER_LISTING && (
+              <label
+                data-dragging={isDragging || undefined}
+                data-has-photos={photos.length > 0 || undefined}
+                className="relative flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed px-6 py-10 text-center data-has-photos:py-5 transition-colors hover:border-carolina has-focus-visible:border-carolina data-dragging:border-carolina data-dragging:bg-carolina/10"
+              >
+                <ImagePlusIcon className="size-8 text-muted-foreground" aria-hidden />
+                <span className="font-medium">
+                  Drop photos here or <span className="text-carolina underline underline-offset-4">browse</span>
+                </span>
+                <span className="text-sm text-muted-foreground">
+                  {MAX_IMAGES_PER_LISTING - photos.length} of {MAX_IMAGES_PER_LISTING} left
+                </span>
+                {/* Covers the whole drop zone, so dropped files land on it. */}
+                <input
+                  id="photos"
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="absolute inset-0 cursor-pointer opacity-0"
+                  onChange={(event) => {
+                    setIsDragging(false);
+                    addFiles(event);
+                  }}
+                  onDragEnter={() => setIsDragging(true)}
+                  onDragLeave={() => setIsDragging(false)}
+                />
+              </label>
+            )}
+            <FieldError>{photoError}</FieldError>
+          </Field>
+        </FormSection>
+
+        <FormSection title="What you're selling">
+          <FieldGroup>
+            <Field data-invalid={!!fieldErrors.title}>
+              <div className="flex items-baseline justify-between">
+                <FieldLabel htmlFor="title">Title</FieldLabel>
+                <span className="text-xs text-muted-foreground tabular-nums">{title.length}/100</span>
+              </div>
+              <Input
+                id="title"
+                maxLength={100}
+                placeholder="IKEA desk, barely used"
+                className="h-11"
+                value={title}
+                onChange={(event) => {
+                  setTitle(event.target.value);
+                  clearFieldError("title");
+                }}
+                aria-invalid={!!fieldErrors.title}
+              />
+              <FieldError>{fieldErrors.title?.[0]}</FieldError>
+            </Field>
+
+            <Field data-invalid={!!fieldErrors.categoryId}>
+              <FieldLabel id="category-label">Category</FieldLabel>
+              <ChoiceGroup
+                name="category"
+                labelledBy="category-label"
+                options={categories.map((category) => ({ value: String(category.id), label: category.name }))}
+                value={categoryId}
+                onChange={(value) => {
+                  setCategoryId(value);
+                  clearFieldError("categoryId");
+                }}
+              />
+              <FieldError>{fieldErrors.categoryId?.[0]}</FieldError>
+            </Field>
+
+            <Field data-invalid={!!fieldErrors.description}>
+              <FieldLabel htmlFor="description">Description</FieldLabel>
+              <Textarea
+                id="description"
+                rows={6}
+                placeholder="Size, age, any wear, and where to pick it up."
+                value={description}
+                onChange={(event) => {
+                  setDescription(event.target.value);
+                  clearFieldError("description");
+                }}
+                aria-invalid={!!fieldErrors.description}
+              />
+              <FieldError>{fieldErrors.description?.[0]}</FieldError>
+            </Field>
+          </FieldGroup>
+        </FormSection>
+
+        <FormSection title="Condition and price">
+          <FieldGroup>
+            <Field data-invalid={!!fieldErrors.condition}>
+              <FieldLabel id="condition-label">Condition</FieldLabel>
+              <ChoiceGroup
+                name="condition"
+                labelledBy="condition-label"
+                options={listingConditions.map((option) => ({ value: option, label: conditionLabels[option] }))}
+                value={condition}
+                onChange={(value) => {
+                  setCondition(value);
+                  clearFieldError("condition");
+                }}
+              />
+              <FieldError>{fieldErrors.condition?.[0]}</FieldError>
+            </Field>
+
+            <Field data-invalid={!!fieldErrors.priceCents}>
+              <FieldLabel htmlFor="price">Price</FieldLabel>
+              <PriceInput
+                id="price"
+                placeholder="0"
+                className="max-w-40 [&_input]:h-11 [&_input]:text-base"
+                value={priceDollars}
+                onValueChange={(value) => {
+                  setPriceDollars(value);
+                  clearFieldError("priceCents");
+                }}
+                aria-invalid={!!fieldErrors.priceCents}
+              />
+              <FieldDescription>Enter 0 to give it away for free.</FieldDescription>
+              <FieldError>{fieldErrors.priceCents?.[0]}</FieldError>
+            </Field>
+          </FieldGroup>
+        </FormSection>
+      </div>
+
+      <aside className="flex flex-col gap-4 lg:sticky lg:top-6 lg:self-start">
+        <div className="dark rounded-2xl bg-black p-4 text-foreground">
+          <p className="mb-3 text-sm text-white/60">Preview</p>
+          <div className="mx-auto max-w-60 lg:max-w-none">
+            <ListingCardContent
+            title={title.trim() || "Your listing title"}
+            priceLabel={priceDollars === "" ? "$–" : formatPrice(Math.round(Number(priceDollars) * 100))}
+            imageUrl={cover ? (cover.kind === "attached" ? cover.image.url : cover.previewUrl) : null}
+            categoryName={selectedCategory?.name ?? "Category"}
+            conditionLabel={condition ? conditionLabels[condition as ListingCondition] : "Condition"}
+            />
+          </div>
+        </div>
 
         {formError && (
           <p role="alert" className="text-sm text-destructive">
@@ -343,17 +387,73 @@ export function ListingForm({ userId, categories, listing }: ListingFormProps) {
         )}
 
         <div className="flex gap-2">
-          <Button type="submit" disabled={isSaving}>
-            {isSaving ? "Saving…" : listing ? "Save changes" : "Create listing"}
+          <Button type="submit" size="lg" className="flex-1" disabled={isSaving}>
+            {isSaving ? "Saving…" : listing ? "Save changes" : "Publish listing"}
           </Button>
           <Link
             href={listing ? `/listings/${listing.id}` : "/"}
-            className={buttonVariants({ variant: "outline" })}
+            className={buttonVariants({ variant: "outline", size: "lg" })}
           >
             Cancel
           </Link>
         </div>
-      </FieldGroup>
+      </aside>
     </form>
+  );
+}
+
+function FormSection({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="flex flex-col gap-4">
+      <div>
+        <h2 className="text-lg font-extrabold tracking-tight font-stretch-expanded">{title}</h2>
+        {description && <p className="text-sm text-muted-foreground">{description}</p>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+// Radio buttons drawn as pills; the native inputs keep keyboard and screen reader support.
+function ChoiceGroup({
+  name,
+  labelledBy,
+  options,
+  value,
+  onChange,
+}: {
+  name: string;
+  labelledBy: string;
+  options: { value: string; label: string }[];
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div role="radiogroup" aria-labelledby={labelledBy} className="flex flex-wrap gap-2">
+      {options.map((option) => (
+        <label
+          key={option.value}
+          className="cursor-pointer rounded-full border px-4 py-2 text-sm font-medium transition-colors hover:border-foreground/40 has-checked:border-carolina has-checked:bg-carolina has-checked:text-black has-focus-visible:ring-3 has-focus-visible:ring-ring/60"
+        >
+          <input
+            type="radio"
+            name={name}
+            value={option.value}
+            checked={value === option.value}
+            onChange={() => onChange(option.value)}
+            className="sr-only"
+          />
+          {option.label}
+        </label>
+      ))}
+    </div>
   );
 }

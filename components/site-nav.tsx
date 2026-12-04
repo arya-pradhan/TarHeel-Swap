@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { SearchIcon } from "lucide-react";
+import { HouseIcon } from "lucide-react";
 
 import { getCurrentUser } from "@/lib/auth";
 import { LogoutMenuItem } from "@/components/logout-menu-item";
@@ -14,6 +14,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
+// The nav sits on black in both themes, so its ghost buttons use light-on-dark colors.
+const navButton = buttonVariants({
+  variant: "ghost",
+  className: "text-white/80 hover:bg-white/10 hover:text-white dark:hover:bg-white/10",
+});
+
 const memberLinks = [
   { href: "/listings/new", label: "New listing" },
   { href: "/saved", label: "Saved" },
@@ -25,28 +31,30 @@ export async function SiteNav() {
   const user = await getCurrentUser();
 
   return (
-    <header className="border-b">
-      <nav className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4">
-        <Link href="/" className="mr-auto text-lg font-semibold">
+    <header className="border-b border-white/10 bg-black text-white">
+      <nav className="mx-auto flex h-14 max-w-6xl items-center gap-1 px-4">
+        <Link href="/" className="mr-auto flex items-center gap-2 text-lg font-extrabold tracking-tight font-stretch-expanded">
+          <span className="size-3 rotate-45 bg-carolina" aria-hidden />
           TarHeel Swap
         </Link>
-        <Link href="/" className={buttonVariants({ variant: "ghost", size: "icon" })} aria-label="Search">
-          <SearchIcon />
+        <Link href="/" className={navButton} aria-label="Home">
+          <HouseIcon />
+          <span className="hidden sm:inline">Home</span>
         </Link>
-        <ThemeToggle />
+        <ThemeToggle className="text-white/80 hover:bg-white/10 hover:text-white dark:hover:bg-white/10" />
 
         {user ? (
           <>
             {/* On phones these links move into the avatar menu. */}
             <div className="hidden items-center gap-1 md:flex">
               {memberLinks.map((link) => (
-                <Link key={link.href} href={link.href} className={buttonVariants({ variant: "ghost" })}>
+                <Link key={link.href} href={link.href} className={navButton}>
                   {link.label}
                 </Link>
               ))}
             </div>
             <DropdownMenu>
-              <DropdownMenuTrigger className="rounded-full" aria-label="Account menu">
+              <DropdownMenuTrigger className="ml-1 rounded-full" aria-label="Account menu">
                 <Avatar>
                   {user.avatarUrl && <AvatarImage src={user.avatarUrl} alt="" />}
                   <AvatarFallback>{user.displayName.charAt(0).toUpperCase()}</AvatarFallback>
@@ -65,7 +73,7 @@ export async function SiteNav() {
             </DropdownMenu>
           </>
         ) : (
-          <Link href="/login" className={buttonVariants()}>
+          <Link href="/login" className={buttonVariants({ className: "ml-1 bg-white text-black hover:bg-white/85" })}>
             Log in
           </Link>
         )}

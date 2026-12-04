@@ -34,9 +34,9 @@ export function ListingFeed({ firstPage, queryString }: { firstPage: ListingsPag
 
   if (listings.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed p-10 text-center">
-        <p className="font-medium">No listings found</p>
-        <p className="mt-1 text-sm text-muted-foreground">Try a different search or clear the filters.</p>
+      <div className="rounded-xl bg-muted px-6 py-14 text-center">
+        <p className="text-lg font-bold font-stretch-expanded">Nothing matches that yet</p>
+        <p className="mt-1 text-muted-foreground">Try fewer words, another category or a wider price range.</p>
       </div>
     );
   }
@@ -48,7 +48,7 @@ export function ListingFeed({ firstPage, queryString }: { firstPage: ListingsPag
       </div>
       {error && <p className="text-sm text-destructive">{error}</p>}
       {nextCursor && (
-        <Button variant="outline" onClick={loadMore} disabled={isLoading}>
+        <Button variant="outline" size="lg" onClick={loadMore} disabled={isLoading}>
           {isLoading ? "Loading…" : "Load more"}
         </Button>
       )}
