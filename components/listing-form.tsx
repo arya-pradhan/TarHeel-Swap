@@ -367,8 +367,8 @@ export function ListingForm({ userId, categories, listing }: ListingFormProps) {
       </div>
 
       <aside className="flex flex-col gap-4 lg:sticky lg:top-6 lg:self-start">
-        <div className="dark rounded-2xl bg-black p-4 text-foreground">
-          <p className="mb-3 text-sm text-white/60">Preview</p>
+        <div className="rounded-2xl border bg-band p-4">
+          <p className="mb-3 text-sm text-muted-foreground">Preview</p>
           <div className="mx-auto max-w-60 lg:max-w-none">
             <ListingCardContent
             title={title.trim() || "Your listing title"}

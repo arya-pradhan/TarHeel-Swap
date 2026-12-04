@@ -11,6 +11,7 @@
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
   --color-carolina: #4b9cd3;
+  --color-band: var(--band);
   --animate-rise: rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-marquee: marquee 45s linear infinite;
   --animate-pop: pop 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -56,7 +57,7 @@
    Paste the :root { … } and .dark { … } blocks from tweakcn.com here, replacing the two below.
    Leave everything outside these markers alone. */
 :root {
-  --background: oklch(1 0 0);
+  --background: oklch(0.97 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
@@ -64,9 +65,9 @@
   --popover-foreground: oklch(0.145 0 0);
   --primary: oklch(0.205 0 0);
   --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
+  --secondary: oklch(0.94 0 0);
   --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
+  --muted: oklch(0.94 0 0);
   --muted-foreground: oklch(0.556 0 0);
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
@@ -124,6 +125,14 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 /* ===== TWEAKCN THEME END ===== */
+
+/* The nav, home hero and page banners: white on the light-gray page, black in dark mode. */
+:root {
+  --band: oklch(1 0 0);
+}
+.dark {
+  --band: oklch(0 0 0);
+}
 
 @keyframes rise {
   from {

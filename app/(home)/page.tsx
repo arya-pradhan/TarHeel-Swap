@@ -21,17 +21,16 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
 
   return (
     <>
-      {/* `dark` gives the shadcn inputs inside their dark-theme colors on the black band. */}
-      <section className="dark border-b border-white/10 bg-black text-foreground">
+      <section className="border-b bg-band">
         <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 pt-10 pb-8 sm:pt-16 sm:pb-10">
           <div className="flex flex-col gap-4">
             <h1 className="text-5xl leading-[0.9] font-extrabold tracking-tight font-stretch-expanded sm:text-7xl lg:text-8xl">
               <span className="block motion-safe:animate-rise">Find it</span>
-              <span className="block text-white/55 motion-safe:animate-rise motion-safe:[animation-delay:120ms]">
+              <span className="block text-foreground/45 motion-safe:animate-rise motion-safe:[animation-delay:120ms]">
                 on campus.
               </span>
             </h1>
-            <p className="max-w-md text-base text-white/60 motion-safe:animate-rise motion-safe:[animation-delay:240ms] sm:text-lg">
+            <p className="max-w-md text-base text-muted-foreground motion-safe:animate-rise motion-safe:[animation-delay:240ms] sm:text-lg">
               Textbooks, furniture, tickets and more, sold by UNC students near you.
             </p>
           </div>

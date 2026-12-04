@@ -114,6 +114,8 @@ export const messages = pgTable(
       .references(() => profiles.id),
     body: text("body").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    // Set when the other participant opens the conversation; null means unread.
+    readAt: timestamp("read_at", { withTimezone: true }),
   },
   (table) => [check("messages_body_length", sql`char_length(${table.body}) between 1 and 1000`)],
 );

@@ -37,6 +37,7 @@ export type ConversationSummary = {
   listing: { id: string; title: string; coverImageUrl: string | null };
   otherUser: { username: string; displayName: string; avatarUrl: string | null };
   lastMessage: Message | null;
+  unreadCount: number;
 };
 
 export type MyListing = ListingSummary & { saveCount: number };

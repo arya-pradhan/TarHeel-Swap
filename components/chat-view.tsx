@@ -5,6 +5,7 @@ import { SendIcon } from "lucide-react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { toast } from "sonner";
 
+import { UNREAD_COUNT_EVENT } from "@/components/inbox-link";
 import { LocalTime } from "@/components/local-time";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -36,6 +37,14 @@ export function ChatView({ conversationId, currentUserId, initialMessages }: Cha
   }, []);
 
   useEffect(() => {
+    // Reading the chat clears its unread messages; the nav badge picks up the new total.
+    function markRead() {
+      fetchJson<{ unreadCount: number }>(`/api/conversations/${conversationId}/read`, { method: "POST" }).then(
+        (result) => window.dispatchEvent(new CustomEvent(UNREAD_COUNT_EVENT, { detail: result.unreadCount })),
+        () => {},
+      );
+    }
+
     const supabase = createClient();
     let channel: RealtimeChannel | null = null;
     let isCleanedUp = false;
@@ -51,7 +60,7 @@ export function ChatView({ conversationId, currentUserId, initialMessages }: Cha
         .on<MessageRow>(
           "postgres_changes",
           { event: "INSERT", schema: "public", table: "messages", filter: `conversation_id=eq.${conversationId}` },
-          ({ new: row }) =>
+          ({ new: row }) => {
             addMessages([
               {
                 id: row.id,
@@ -60,7 +69,9 @@ export function ChatView({ conversationId, currentUserId, initialMessages }: Cha
                 body: row.body,
                 createdAt: new Date(row.created_at).toISOString(),
               },
-            ]),
+            ]);
+            if (row.sender_id !== currentUserId) markRead();
+          },
         )
         .subscribe((status) => {
           // Catch anything sent between the page render and the subscription starting.
@@ -72,12 +83,13 @@ export function ChatView({ conversationId, currentUserId, initialMessages }: Cha
         });
     }
 
+    markRead();
     subscribe();
     return () => {
       isCleanedUp = true;
       if (channel) supabase.removeChannel(channel);
     };
-  }, [conversationId, addMessages]);
+  }, [conversationId, currentUserId, addMessages]);
 
   useEffect(() => {
     const list = listRef.current;

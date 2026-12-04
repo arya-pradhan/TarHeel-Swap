@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, inArray, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { conversations, listings, messages, profiles } from "@/db/schema";
 import { listingSummaryColumns, publicImageUrl } from "@/lib/listings";
@@ -53,6 +53,13 @@ export async function getConversationSummaries(userId: string, conversationId?: 
     .orderBy(messages.conversationId, desc(messages.createdAt));
   const lastMessageByConversation = new Map(lastMessageRows.map((row) => [row.conversationId, toMessage(row)]));
 
+  const unreadRows = await db
+    .select({ conversationId: messages.conversationId, count: count() })
+    .from(messages)
+    .where(and(inArray(messages.conversationId, rows.map((row) => row.id)), unreadFor(userId)))
+    .groupBy(messages.conversationId);
+  const unreadByConversation = new Map(unreadRows.map((row) => [row.conversationId, row.count]));
+
   const activityAt = (row: (typeof rows)[number]) =>
     lastMessageByConversation.get(row.id)?.createdAt ?? row.createdAt.toISOString();
 
@@ -67,5 +74,29 @@ export async function getConversationSummaries(userId: string, conversationId?: 
       },
       otherUser: row.otherUser,
       lastMessage: lastMessageByConversation.get(row.id) ?? null,
+      unreadCount: unreadByConversation.get(row.id) ?? 0,
     }));
+}
+
+// Messages someone else sent that this user hasn't opened yet.
+function unreadFor(userId: string) {
+  return and(ne(messages.senderId, userId), isNull(messages.readAt));
+}
+
+// Unread messages across all of the user's conversations.
+export async function getUnreadCount(userId: string) {
+  const [row] = await db
+    .select({ count: count() })
+    .from(messages)
+    .innerJoin(conversations, eq(messages.conversationId, conversations.id))
+    .where(and(or(eq(conversations.buyerId, userId), eq(conversations.sellerId, userId)), unreadFor(userId)));
+  return row.count;
+}
+
+// Call only after checking the user is in the conversation.
+export async function markConversationRead(conversationId: string, userId: string) {
+  await db
+    .update(messages)
+    .set({ readAt: new Date() })
+    .where(and(eq(messages.conversationId, conversationId), unreadFor(userId)));
 }

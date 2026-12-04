@@ -101,7 +101,7 @@ export function ListingFilters({ categories, filters }: { categories: Category[]
                 "shrink-0 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/60",
                 isSelected
                   ? "border-carolina bg-carolina text-black"
-                  : "border-white/15 text-white/75 hover:border-white/40 hover:text-white",
+                  : "border-foreground/15 text-foreground/75 hover:border-foreground/40 hover:text-foreground",
               )}
             >
               {chip.name}
@@ -112,7 +112,7 @@ export function ListingFilters({ categories, filters }: { categories: Category[]
 
       <div className="flex flex-wrap items-end gap-3">
         <div className="grid gap-1.5">
-          <Label htmlFor="filter-condition" className="text-white/60">
+          <Label htmlFor="filter-condition" className="text-muted-foreground">
             Condition
           </Label>
           <NativeSelect
@@ -130,12 +130,12 @@ export function ListingFilters({ categories, filters }: { categories: Category[]
           </NativeSelect>
         </div>
         <div className="grid gap-1.5">
-          <Label htmlFor="filter-min" className="text-white/60">
+          <Label htmlFor="filter-min" className="text-muted-foreground">
             Price range
           </Label>
           <div className="flex items-center gap-2">
             <PriceInput id="filter-min" aria-label="Minimum price" placeholder="Min" className="w-24" value={minDollars} onValueChange={setMinDollars} />
-            <span className="text-white/40">to</span>
+            <span className="text-muted-foreground">to</span>
             <PriceInput aria-label="Maximum price" placeholder="Max" className="w-24" value={maxDollars} onValueChange={setMaxDollars} />
           </div>
         </div>
@@ -143,7 +143,7 @@ export function ListingFilters({ categories, filters }: { categories: Category[]
           Apply
         </Button>
         {hasFilters && (
-          <Link href="/" scroll={false} className={buttonVariants({ variant: "ghost", className: "text-white/70" })}>
+          <Link href="/" scroll={false} className={buttonVariants({ variant: "ghost", className: "text-muted-foreground" })}>
             Clear filters
           </Link>
         )}
