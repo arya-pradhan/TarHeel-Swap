@@ -18,7 +18,7 @@ import { fetchJson } from "@/lib/fetch-json";
 import { conditionLabels, formatPrice } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
 import type { Category, ListingCondition, ListingDetail } from "@/lib/types";
-import { fileExtension, MAX_PHOTO_BYTES } from "@/lib/uploads";
+import { fileExtension, photoProblem } from "@/lib/uploads";
 import { listingConditions, listingInputSchema, MAX_IMAGES_PER_LISTING } from "@/lib/validation";
 
 type AttachedImage = { id: string; url: string; storagePath: string; position: number };
@@ -76,13 +76,9 @@ export function ListingForm({ userId, categories, listing }: ListingFormProps) {
         errors.push(`You can add up to ${MAX_IMAGES_PER_LISTING} photos.`);
         break;
       }
-      if (!file.type.startsWith("image/")) {
-        errors.push(`${file.name} isn't an image.`);
-      } else if (file.size > MAX_PHOTO_BYTES) {
-        errors.push(`${file.name} is larger than 5 MB.`);
-      } else {
-        added.push({ key: crypto.randomUUID(), kind: "new", file, previewUrl: URL.createObjectURL(file) });
-      }
+      const problem = photoProblem(file);
+      if (problem) errors.push(problem);
+      else added.push({ key: crypto.randomUUID(), kind: "new", file, previewUrl: URL.createObjectURL(file) });
     }
     setPhotos([...photos, ...added]);
     setPhotoError(errors.length ? errors.join(" ") : null);

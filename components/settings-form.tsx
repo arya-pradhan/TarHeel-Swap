@@ -13,7 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { fetchJson } from "@/lib/fetch-json";
 import { createClient } from "@/lib/supabase/client";
 import type { MyProfile } from "@/lib/types";
-import { fileExtension, MAX_PHOTO_BYTES } from "@/lib/uploads";
+import { fileExtension, photoProblem } from "@/lib/uploads";
 import { profileUpdateSchema } from "@/lib/validation";
 
 type FieldErrors = { displayName?: string; bio?: string; avatar?: string };
@@ -33,14 +33,9 @@ export function SettingsForm({ profile }: { profile: MyProfile }) {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      setFieldErrors({ ...fieldErrors, avatar: `${file.name} isn't an image.` });
-    } else if (file.size > MAX_PHOTO_BYTES) {
-      setFieldErrors({ ...fieldErrors, avatar: `${file.name} is larger than 5 MB.` });
-    } else {
-      setAvatarFile({ file, previewUrl: URL.createObjectURL(file) });
-      setFieldErrors({ ...fieldErrors, avatar: undefined });
-    }
+    const problem = photoProblem(file);
+    if (!problem) setAvatarFile({ file, previewUrl: URL.createObjectURL(file) });
+    setFieldErrors({ ...fieldErrors, avatar: problem ?? undefined });
   }
 
   async function handleSubmit(event: React.FormEvent) {

@@ -6,17 +6,7 @@ import { useState } from "react";
 
 import { toast } from "sonner";
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+import { DeleteListingDialog } from "@/components/delete-listing-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { fetchJson } from "@/lib/fetch-json";
 import type { ListingStatus } from "@/lib/types";
@@ -51,31 +41,21 @@ export function OwnerActions({ listingId, status }: { listingId: string; status:
 
   return (
     <div className="flex flex-wrap gap-2">
-        <Link href={`/listings/${listingId}/edit`} className={buttonVariants({ variant: "outline" })}>
-          Edit
-        </Link>
-        {status !== "sold" && (
-          <Button variant="outline" onClick={markSold} disabled={isBusy}>
-            Mark sold
-          </Button>
-        )}
-        <AlertDialog>
-          <AlertDialogTrigger render={<Button variant="destructive" disabled={isBusy} />}>Delete</AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Delete this listing?</AlertDialogTitle>
-              <AlertDialogDescription>
-                This removes the listing and its photos. It can&apos;t be undone.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction variant="destructive" onClick={deleteListing}>
-                Delete
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+      <Link href={`/listings/${listingId}/edit`} className={buttonVariants({ variant: "outline" })}>
+        Edit
+      </Link>
+      {status !== "sold" && (
+        <Button variant="outline" onClick={markSold} disabled={isBusy}>
+          Mark sold
+        </Button>
+      )}
+      <DeleteListingDialog
+        title="Delete this listing?"
+        onDelete={deleteListing}
+        trigger={<Button variant="destructive" disabled={isBusy} />}
+      >
+        Delete
+      </DeleteListingDialog>
     </div>
   );
 }

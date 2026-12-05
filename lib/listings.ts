@@ -32,6 +32,8 @@ export const listingSummaryColumns = {
   )`,
 };
 
+const saveCountColumn = sql<number>`(select count(*) from ${savedListings} where ${savedListings.listingId} = ${listings.id})::int`;
+
 type ListingSummaryRow = {
   id: string;
   title: string;
@@ -131,7 +133,7 @@ export async function getListingDetail(id: string, viewerId: string | null): Pro
         displayName: profiles.displayName,
         avatarUrl: profiles.avatarUrl,
       },
-      saveCount: sql<number>`(select count(*) from ${savedListings} where ${savedListings.listingId} = ${listings.id})::int`,
+      saveCount: saveCountColumn,
       savedByMe: viewerId
         ? sql<boolean>`exists(select 1 from ${savedListings} where ${savedListings.listingId} = ${listings.id} and ${savedListings.userId} = ${viewerId})`
         : sql<boolean>`false`,
@@ -190,7 +192,7 @@ export async function getMyListings(userId: string): Promise<MyListing[]> {
   const rows = await db
     .select({
       ...listingSummaryColumns,
-      saveCount: sql<number>`(select count(*) from ${savedListings} where ${savedListings.listingId} = ${listings.id})::int`,
+      saveCount: saveCountColumn,
     })
     .from(listings)
     .innerJoin(categories, eq(listings.categoryId, categories.id))

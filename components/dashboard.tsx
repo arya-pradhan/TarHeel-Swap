@@ -7,17 +7,7 @@ import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { toast } from "sonner";
 
 import { ListingThumbnail } from "@/components/listing-thumbnail";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+import { DeleteListingDialog } from "@/components/delete-listing-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
@@ -181,37 +171,20 @@ export function Dashboard() {
                       >
                         <PencilIcon />
                       </Link>
-                      <AlertDialog>
-                        <AlertDialogTrigger
-                          render={
-                            <Button
-                              variant="ghost"
-                              size="icon-sm"
-                              disabled={busyId === listing.id}
-                              aria-label={`Delete ${listing.title}`}
-                            />
-                          }
-                        >
-                          <Trash2Icon />
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>Delete “{listing.title}”?</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              This removes the listing and its photos. It can&apos;t be undone.
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction
-                              variant="destructive"
-                              onClick={() => update(listing.id, { method: "DELETE" }, "Listing deleted")}
-                            >
-                              Delete
-                            </AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
+                      <DeleteListingDialog
+                        title={`Delete “${listing.title}”?`}
+                        onDelete={() => update(listing.id, { method: "DELETE" }, "Listing deleted")}
+                        trigger={
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            disabled={busyId === listing.id}
+                            aria-label={`Delete ${listing.title}`}
+                          />
+                        }
+                      >
+                        <Trash2Icon />
+                      </DeleteListingDialog>
                     </div>
                   </TableCell>
                 </TableRow>

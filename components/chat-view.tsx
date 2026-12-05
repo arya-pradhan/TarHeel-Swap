@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SendIcon } from "lucide-react";
-import type { RealtimeChannel } from "@supabase/supabase-js";
 import { toast } from "sonner";
 
 import { UNREAD_COUNT_EVENT } from "@/components/inbox-link";
@@ -10,12 +9,9 @@ import { LocalTime } from "@/components/local-time";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { fetchJson } from "@/lib/fetch-json";
-import { createClient } from "@/lib/supabase/client";
+import { subscribeToNewMessages } from "@/lib/supabase/client";
 import type { Message } from "@/lib/types";
 import { cn } from "@/lib/utils";
-
-// A `messages` row as Supabase Realtime sends it (database column names).
-type MessageRow = { id: string; conversation_id: string; sender_id: string; body: string; created_at: string };
 
 type ChatViewProps = { conversationId: string; currentUserId: string; initialMessages: Message[] };
 
@@ -45,50 +41,30 @@ export function ChatView({ conversationId, currentUserId, initialMessages }: Cha
       );
     }
 
-    const supabase = createClient();
-    let channel: RealtimeChannel | null = null;
-    let isCleanedUp = false;
-
-    async function subscribe() {
-      // Join with the user's token, so the messages RLS policy lets this user's rows through.
-      const { data } = await supabase.auth.getSession();
-      await supabase.realtime.setAuth(data.session?.access_token ?? null);
-      if (isCleanedUp) return;
-
-      channel = supabase
-        .channel(`messages:${conversationId}`)
-        .on<MessageRow>(
-          "postgres_changes",
-          { event: "INSERT", schema: "public", table: "messages", filter: `conversation_id=eq.${conversationId}` },
-          ({ new: row }) => {
-            addMessages([
-              {
-                id: row.id,
-                conversationId: row.conversation_id,
-                senderId: row.sender_id,
-                body: row.body,
-                createdAt: new Date(row.created_at).toISOString(),
-              },
-            ]);
-            if (row.sender_id !== currentUserId) markRead();
-          },
-        )
-        .subscribe((status) => {
-          // Catch anything sent between the page render and the subscription starting.
-          if (status === "SUBSCRIBED") {
-            fetchJson<{ messages: Message[] }>(`/api/conversations/${conversationId}/messages`)
-              .then((result) => addMessages(result.messages))
-              .catch(() => {});
-          }
-        });
-    }
-
     markRead();
-    subscribe();
-    return () => {
-      isCleanedUp = true;
-      if (channel) supabase.removeChannel(channel);
-    };
+    return subscribeToNewMessages(
+      `messages:${conversationId}`,
+      (row) => {
+        addMessages([
+          {
+            id: row.id,
+            conversationId: row.conversation_id,
+            senderId: row.sender_id,
+            body: row.body,
+            createdAt: new Date(row.created_at).toISOString(),
+          },
+        ]);
+        if (row.sender_id !== currentUserId) markRead();
+      },
+      {
+        filter: `conversation_id=eq.${conversationId}`,
+        // Catch anything sent between the page render and the subscription starting.
+        onSubscribed: () =>
+          fetchJson<{ messages: Message[] }>(`/api/conversations/${conversationId}/messages`)
+            .then((result) => addMessages(result.messages))
+            .catch(() => {}),
+      },
+    );
   }, [conversationId, currentUserId, addMessages]);
 
   useEffect(() => {
