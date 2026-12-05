@@ -1,5 +1,5 @@
-// Usage: npm run db:seed-demo -- <username1> <username2>
-// Adds ~20 demo listings (no photos) split between two existing users. Listings a user already has
+// Usage: npm run db:seed-demo -- <username> [more usernames...]
+// Adds ~20 demo listings (no photos) split between existing users. Listings a user already has
 // with the same title are skipped, so it's safe to run again.
 import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
@@ -42,8 +42,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 async function seedDemo() {
   const usernames = process.argv.slice(2);
-  if (usernames.length !== 2) {
-    console.error("Usage: npm run db:seed-demo -- <username1> <username2>");
+  if (usernames.length === 0) {
+    console.error("Usage: npm run db:seed-demo -- <username> [more usernames...]");
     process.exit(1);
   }
 
@@ -59,7 +59,7 @@ async function seedDemo() {
 
   let created = 0;
   for (const [sellerIndex, seller] of orderedSellers.entries()) {
-    const mine = demoListings.filter((_, index) => index % 2 === sellerIndex);
+    const mine = demoListings.filter((_, index) => index % orderedSellers.length === sellerIndex);
     const existingTitles = new Set(
       (
         await db
@@ -75,7 +75,7 @@ async function seedDemo() {
         const categoryId = categoryIds.get(listing.category);
         if (!categoryId) throw new Error(`Category "${listing.category}" is missing. Run npm run db:seed first.`);
         // Spread over the last ~3 weeks, so none are old enough for the 30-day expiry job.
-        const createdAt = new Date(Date.now() - (index * 2 + sellerIndex) * DAY_MS);
+        const createdAt = new Date(Date.now() - (index * orderedSellers.length + sellerIndex) * DAY_MS);
         return {
           sellerId: seller.id,
           categoryId,
